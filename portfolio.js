@@ -47,6 +47,6 @@ window.PORTFOLIO = [
   { tipo: 'foto', cat: "eventos", etiqueta: "EVENTO", titulo: "Aniversario Olivia", arquivo: "fotos/foto-19.jpg" },
   { tipo: 'foto', cat: "eventos", etiqueta: "EVENTO", titulo: "Aniversario Olivia", arquivo: "fotos/foto-20.jpg" },
   { tipo: 'foto', cat: "ensaios", etiqueta: "ENSAIO", titulo: "Ensaio Corporativo", arquivo: "fotos/foto-21.jpg" },
-  { tipo: 'foto', cat: "eventos", etiqueta: "EVENTO", titulo: "Casamento Rafaela", arquivo: "fotos/foto-22.jpg" },
+  { tipo: 'foto', cat: "eventos", etiqueta: "EVENTO", titulo: "Casamento Rafaela", arquivo: "fotos/foto-22.JPG" },
   { tipo: 'foto', cat: "eventos", etiqueta: "EVENTO", titulo: "Aniversario Olivia", arquivo: "fotos/foto-23.jpg" },
 ];
