@@ -26,7 +26,7 @@ window.PORTFOLIO = [
   { tipo: 'video', etiqueta: "VÍDEO", titulo: "Aniversario Olívia", arquivo: "videos/video-1.mp4", capa: "videos/video-1-capa.jpg" },
   { tipo: 'foto', cat: "ensaios", etiqueta: "CASAL", titulo: "Chá Revelação", arquivo: "fotos/foto-01.jpg" },
   { tipo: 'foto', cat: "eventos", etiqueta: "EVENTO", titulo: "Aniversario Olivia", arquivo: "fotos/foto-02.jpg" },
-  { tipo: 'video', etiqueta: "VÍDEO", titulo: "Vídeo Maria Beauty", arquivo: "videos/video-2.mp4", capa: "videos/video-2-capa.jpg" },
+  { tipo: 'video', etiqueta: "VÍDEO", titulo: "Vídeo Paloma Beauty", arquivo: "videos/video-2.mp4", capa: "videos/video-2-capa.jpg" },
   { tipo: 'foto', cat: "ensaios", etiqueta: "CASAL", titulo: "Chá Revelação", arquivo: "fotos/foto-03.jpg" },
   { tipo: 'foto', cat: "ensaios", etiqueta: "GESTANTE", titulo: "Chá Revelação", arquivo: "fotos/foto-04.jpg" },
   { tipo: 'foto', cat: "eventos", etiqueta: "CHÁ REVELAÇÃO", titulo: "Chá Revelação", arquivo: "fotos/foto-05.jpg" },
