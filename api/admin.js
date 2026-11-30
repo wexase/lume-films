@@ -1,6 +1,5 @@
-import { del } from '@vercel/blob';
 import {
-  json, lerDb, salvarDb, ehAdmin, assinar, esperar, hashCodigo, novoId, tipoDe,
+  json, lerDb, salvarDb, ehAdmin, assinar, esperar, hashCodigo, novoId, tipoDe, apagarArquivos, configurarCors,
 } from './_lib.js';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -33,6 +32,10 @@ export async function POST(request) {
   const achar = () => db.albuns.find((x) => x.id === b.id);
 
   switch (b.acao) {
+    case 'configurar':
+      await configurarCors();
+      return json({ ok: true });
+
     case 'listar':
       return json({ albuns: db.albuns.map(visao).sort((x, y) => (y.criado || 0) - (x.criado || 0)) });
 
@@ -78,7 +81,7 @@ export async function POST(request) {
       if (!a) return json({ erro: 'Álbum não encontrado.' }, 404);
       if (b.path) {
         if (!String(b.path).startsWith('albuns/')) return json({ erro: 'Caminho inválido.' }, 400);
-        if (a.capa && a.capa !== b.path && !a.arquivos.some((f) => f.path === a.capa)) await del(a.capa).catch(() => {});
+        if (a.capa && a.capa !== b.path && !a.arquivos.some((f) => f.path === a.capa)) await apagarArquivos([a.capa]);
         a.capa = b.path;
       } else if (b.arquivo) {
         const f = a.arquivos.find((x) => x.id === b.arquivo);
@@ -97,7 +100,7 @@ export async function POST(request) {
       a.arquivos = a.arquivos.filter((x) => x !== f);
       if (a.capa === f.path) a.capa = null;
       await salvarDb(db);
-      await del(f.path).catch(() => {});
+      await apagarArquivos([f.path]);
       return json({ album: visao(a) });
     }
 
@@ -108,7 +111,7 @@ export async function POST(request) {
       await salvarDb(db);
       const caminhos = a.arquivos.map((f) => f.path);
       if (a.capa && !caminhos.includes(a.capa)) caminhos.push(a.capa);
-      if (caminhos.length) await del(caminhos).catch(() => {});
+      await apagarArquivos(caminhos);
       return json({ ok: true });
     }
   }

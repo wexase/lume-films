@@ -9,8 +9,5 @@ export async function GET(request) {
   const album = db.albuns.find((x) => x.id === a);
   const f = album?.arquivos.find((x) => x.id === q.get('f'));
   if (!f) return new Response('Não encontrado', { status: 404 });
-  const baixar = q.get('baixar') === '1';
-  const resp = await entregar(request, f.path, { cache: 'private, max-age=3600' });
-  if (baixar) resp.headers.set('Content-Disposition', `attachment; filename="${encodeURIComponent(f.titulo)}"`);
-  return resp;
+  return entregar(request, f.path, { baixar: q.get('baixar') === '1', nome: f.titulo, cache: 'private, max-age=600' });
 }

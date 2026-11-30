@@ -1,4 +1,7 @@
-import { get, put } from '@vercel/blob';
+import {
+  S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, PutBucketCorsCommand,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const DB_PATH = 'dados/albuns.json';
@@ -60,24 +63,45 @@ export function codigoConfere(codigo, album) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+let _s3;
+const BUCKET = () => process.env.R2_BUCKET;
+export function s3() {
+  if (_s3) return _s3;
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET } = process.env;
+  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET) throw new Error('Armazenamento R2 não configurado');
+  _s3 = new S3Client({
+    region: 'auto',
+    endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
+  });
+  return _s3;
+}
+
 export async function lerDb() {
-  const r = await get(DB_PATH, { access: 'private', useCache: false });
-  if (!r || r.statusCode !== 200) return { albuns: [] };
-  const txt = await new Response(r.stream).text();
   try {
-    return JSON.parse(txt);
-  } catch {
-    return { albuns: [] };
+    const r = await s3().send(new GetObjectCommand({ Bucket: BUCKET(), Key: DB_PATH }));
+    return JSON.parse(await r.Body.transformToString());
+  } catch (e) {
+    if (e?.name === 'NoSuchKey' || e?.$metadata?.httpStatusCode === 404) return { albuns: [] };
+    throw e;
   }
 }
 
 export async function salvarDb(db) {
-  await put(DB_PATH, JSON.stringify(db), {
-    access: 'private',
-    allowOverwrite: true,
-    addRandomSuffix: false,
-    contentType: 'application/json',
-  });
+  await s3().send(new PutObjectCommand({
+    Bucket: BUCKET(), Key: DB_PATH, Body: JSON.stringify(db), ContentType: 'application/json',
+  }));
+}
+
+export async function apagarArquivos(caminhos) {
+  const lista = [...new Set(caminhos.filter(Boolean))];
+  for (let i = 0; i < lista.length; i += 500) {
+    await s3().send(new DeleteObjectsCommand({
+      Bucket: BUCKET(), Delete: { Objects: lista.slice(i, i + 500).map((Key) => ({ Key })), Quiet: true },
+    })).catch(() => {});
+  }
 }
 
 export const novoId = (n = 6) => randomBytes(n).toString('hex');
@@ -87,25 +111,27 @@ export function tipoDe(contentType = '', nome = '') {
   return 'foto';
 }
 
-// Entrega um arquivo privado em stream (com suporte a Range quando possível)
-export async function entregar(request, path, { cache = 'private, max-age=3600' } = {}) {
-  const range = request.headers.get('range');
-  const r = await get(path, { access: 'private', headers: range ? { range } : undefined });
-  if (!r || !r.stream) return new Response('Não encontrado', { status: 404 });
-  const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-  const ext = (path.split('.').pop() || '').toLowerCase();
-  const tipo = MIME[ext] || r.blob.contentType || 'application/octet-stream';
-  const h = new Headers({
-    'Content-Type': tipo,
-    'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': cache,
-    'Accept-Ranges': 'bytes',
-  });
-  for (const k of ['content-range', 'content-length']) {
-    const v = r.headers?.get?.(k);
-    if (v) h.set(k, v);
-  }
-  if (!h.has('content-length') && r.blob.size && !range) h.set('Content-Length', String(r.blob.size));
-  const status = range && h.has('content-range') ? 206 : 200;
-  return new Response(r.stream, { status, headers: h });
+const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic' };
+export const mimePorNome = (n = '') => MIME[(n.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+
+// Redireciona para um link temporário do R2 (o navegador baixa direto de lá: rápido, com avanço de vídeo)
+export async function entregar(request, path, { baixar = false, nome = '', cache = 'private, max-age=600' } = {}) {
+  const params = { Bucket: BUCKET(), Key: path, ResponseContentType: mimePorNome(path) };
+  if (baixar) params.ResponseContentDisposition = `attachment; filename*=UTF-8''${encodeURIComponent(nome || 'arquivo')}`;
+  const url = await getSignedUrl(s3(), new GetObjectCommand(params), { expiresIn: 3600 });
+  return new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': cache } });
+}
+
+export async function linkDeEnvio(path, contentType) {
+  return getSignedUrl(s3(), new PutObjectCommand({ Bucket: BUCKET(), Key: path, ContentType: contentType }), { expiresIn: 7200 });
+}
+
+// Libera o painel/navegador a enviar e baixar direto do bucket (idempotente)
+export async function configurarCors() {
+  await s3().send(new PutBucketCorsCommand({
+    Bucket: BUCKET(),
+    CORSConfiguration: { CORSRules: [{
+      AllowedOrigins: ['*'], AllowedMethods: ['GET', 'PUT', 'HEAD'], AllowedHeaders: ['*'], ExposeHeaders: ['ETag', 'Content-Length'], MaxAgeSeconds: 86400,
+    }] },
+  }));
 }
