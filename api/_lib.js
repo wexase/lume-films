@@ -1,5 +1,5 @@
 import {
-  S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, PutBucketCorsCommand,
+  S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, PutBucketCorsCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -134,4 +134,16 @@ export async function configurarCors() {
       AllowedOrigins: ['*'], AllowedMethods: ['GET', 'PUT', 'HEAD'], AllowedHeaders: ['*'], ExposeHeaders: ['ETag', 'Content-Length'], MaxAgeSeconds: 86400,
     }] },
   }));
+}
+
+// Soma o espaço usado pelos álbuns (para o medidor e para travar uploads acima do limite)
+export const LIMITE_BYTES = () => Math.round((Number(process.env.R2_LIMITE_GB) || 9) * 1024 ** 3);
+export async function usoBytes() {
+  let total = 0, token;
+  do {
+    const r = await s3().send(new ListObjectsV2Command({ Bucket: BUCKET(), Prefix: 'albuns/', ContinuationToken: token }));
+    for (const o of r.Contents || []) total += o.Size || 0;
+    token = r.IsTruncated ? r.NextContinuationToken : undefined;
+  } while (token);
+  return total;
 }

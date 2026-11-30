@@ -87,6 +87,7 @@ small{opacity:.65}
       <small>Dica: use um código com letras e números, difícil de adivinhar. Anote e envie ao cliente — depois de criado, o código não pode ser lido de novo (só trocado).</small>
     </div>
 
+    <div class="box" id="uso" style="padding:16px 22px"><small>Calculando espaço usado…</small></div>
     <div id="lista"></div>
   </div>
 </div>
@@ -99,6 +100,13 @@ let albuns=[],aberto=null;
 function podeTocar(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';const u=URL.createObjectURL(file);
   const fim=ok=>{clearTimeout(t);URL.revokeObjectURL(u);res(ok);};const t=setTimeout(()=>fim(true),8000);
   v.onloadedmetadata=()=>fim(v.videoWidth>0);v.onerror=()=>fim(false);v.src=u;});}
+const gbf=x=>(x/1024**3).toFixed(2).replace('.',',');
+async function atualizarUso(){
+  try{
+    const d=await api({acao:'uso'});const pct=Math.min(100,d.bytes/d.limite*100);
+    $('uso').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px"><span>Espaço usado: <b>${gbf(d.bytes)} GB</b> de ${gbf(d.limite)} GB (limite de segurança; o plano grátis do Cloudflare vai até 10 GB)</span><span>${pct.toFixed(0)}%</span></div><div style="height:8px;background:#0a0707;margin-top:8px;border:1px solid rgba(242,237,230,.18)"><div style="height:100%;width:${pct}%;background:${pct>85?'#ff4d4d':'#e0202f'}"></div></div>`;
+  }catch{ $('uso').innerHTML='<small>Não foi possível calcular o espaço usado.</small>'; }
+}
 async function api2(url,corpo){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
   const d=await r.json().catch(()=>({}));
@@ -123,7 +131,7 @@ async function api(corpo){
 }
 function mostrarLogin(){ $('vPainel').hidden=true;$('vLogin').hidden=false; }
 async function iniciar(){
-  try{ const d=await api({acao:'listar'}); albuns=d.albuns; $('vLogin').hidden=true;$('vPainel').hidden=false; desenhar(); api({acao:'configurar'}).catch(()=>{}); }
+  try{ const d=await api({acao:'listar'}); albuns=d.albuns; $('vLogin').hidden=true;$('vPainel').hidden=false; desenhar(); api({acao:'configurar'}).catch(()=>{}); atualizarUso(); }
   catch{ mostrarLogin(); }
 }
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('eLogin').textContent='';
@@ -177,9 +185,9 @@ $('lista').addEventListener('click',async e=>{
       await api({acao:'editar',id,nome,codigo:codigo||undefined});albuns=(await api({acao:'listar'})).albuns;desenhar();
       if(codigo) alert('Código trocado para: '+codigo);return;}
     if(ac==='capaDe'){const f=b.closest('.f').dataset.f;await api({acao:'definir-capa',id,arquivo:f});albuns=(await api({acao:'listar'})).albuns;desenhar();return;}
-    if(ac==='rem'){if(!confirm('Apagar este arquivo?'))return;await api({acao:'remover-arquivo',id,arquivo:b.closest('.f').dataset.f});albuns=(await api({acao:'listar'})).albuns;desenhar();return;}
+    if(ac==='rem'){if(!confirm('Apagar este arquivo?'))return;await api({acao:'remover-arquivo',id,arquivo:b.closest('.f').dataset.f});albuns=(await api({acao:'listar'})).albuns;desenhar();atualizarUso();return;}
     if(ac==='apagar'){if(!confirm('Apagar o álbum "'+a.nome+'" e TODOS os arquivos dele? Não dá para desfazer.'))return;
-      await api({acao:'apagar-album',id});aberto=null;albuns=(await api({acao:'listar'})).albuns;desenhar();return;}
+      await api({acao:'apagar-album',id});aberto=null;albuns=(await api({acao:'listar'})).albuns;desenhar();atualizarUso();return;}
   }catch(err){alert(err.message);}
 });
 $('lista').addEventListener('change',async e=>{
@@ -197,7 +205,7 @@ $('lista').addEventListener('change',async e=>{
     const limpo=f.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-');
     prog.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — 0%`;
     try{
-      const pre=await api2('/api/admin-upload',{album:id,nome:f.name,tipo:f.type});
+      const pre=await api2('/api/admin-upload',{album:id,nome:f.name,tipo:f.type,tamanho:f.size});
       await enviarR2(pre.url,f,pre.tipo,p=>{prog.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — ${p}%`;});
       const r={pathname:pre.path};
       feitos.push({path:r.pathname,contentType:f.type,titulo:f.name});
@@ -206,7 +214,7 @@ $('lista').addEventListener('change',async e=>{
   try{
     if(ehCapa&&feitos[0]) await api({acao:'definir-capa',id,path:feitos[0].path});
     else if(feitos.length) await api({acao:'add-arquivos',id,arquivos:feitos});
-    albuns=(await api({acao:'listar'})).albuns;desenhar();
+    albuns=(await api({acao:'listar'})).albuns;desenhar();atualizarUso();
     const p2=document.querySelector(`[data-id="${id}"] [data-i=prog]`);
     if(p2) p2.innerHTML=erros?`<span class="erro">${erros} arquivo(s) com erro:<br>${msgs.map(esc).join('<br>')}</span>`:'<span class="ok">Pronto!</span>';
   }catch(err){alert(err.message);}

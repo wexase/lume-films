@@ -1,5 +1,5 @@
 import {
-  json, lerDb, salvarDb, ehAdmin, assinar, esperar, hashCodigo, novoId, tipoDe, apagarArquivos, configurarCors,
+  json, lerDb, salvarDb, ehAdmin, assinar, esperar, hashCodigo, novoId, tipoDe, apagarArquivos, configurarCors, usoBytes, LIMITE_BYTES,
 } from './_lib.js';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -35,6 +35,9 @@ export async function POST(request) {
     case 'configurar':
       await configurarCors();
       return json({ ok: true });
+
+    case 'uso':
+      return json({ bytes: await usoBytes(), limite: LIMITE_BYTES() });
 
     case 'listar':
       return json({ albuns: db.albuns.map(visao).sort((x, y) => (y.criado || 0) - (x.criado || 0)) });
