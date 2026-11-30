@@ -34,6 +34,9 @@ label{display:block;font-size:11px;letter-spacing:.2em;opacity:.7;margin-bottom:
 .f .t{position:absolute;left:0;right:0;bottom:0;padding:5px;background:rgba(10,7,7,.8);display:flex;gap:4px;justify-content:center}
 .f .t button{cursor:pointer;background:transparent;color:#f2ede6;border:1px solid rgba(242,237,230,.4);font:inherit;font-size:10px;padding:3px 6px}
 .f.capa{outline:2px solid #e0202f}
+@keyframes brilho{0%{background-position:-300px 0}100%{background-position:300px 0}}
+.f{background:#14090a linear-gradient(100deg,#14090a 30%,#2a1215 50%,#14090a 70%);background-size:600px 100%;animation:brilho 1.3s linear infinite}
+.f.ok{animation:none;background:#0a0707}
 .prog{font-size:13px;opacity:.85;margin-top:8px;line-height:1.6}
 code{background:#0a0707;padding:2px 7px;border:1px solid rgba(242,237,230,.2)}
 small{opacity:.65}
@@ -93,6 +96,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let albuns=[],aberto=null;
 
+function podeTocar(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';const u=URL.createObjectURL(file);
+  const fim=ok=>{clearTimeout(t);URL.revokeObjectURL(u);res(ok);};const t=setTimeout(()=>fim(true),8000);
+  v.onloadedmetadata=()=>fim(v.videoWidth>0);v.onerror=()=>fim(false);v.src=u;});}
 async function api2(url,corpo){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
   const d=await r.json().catch(()=>({}));
@@ -160,6 +166,7 @@ function detalhe(a){
     <div style="margin-top:22px"><button class="btn perigo peq" data-a="apagar">APAGAR ÁLBUM INTEIRO</button></div>
   </div>`;
 }
+['load','loadeddata','error'].forEach(ev=>document.addEventListener(ev,e=>{const f=e.target.closest&&e.target.closest('.f');if(f)f.classList.add('ok');},true));
 $('lista').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const box=b.closest('.box');const id=box.dataset.id;const a=albuns.find(x=>x.id===id);
@@ -183,6 +190,10 @@ $('lista').addEventListener('change',async e=>{
   for(let i=0;i<arquivos.length;i++){
     const f=arquivos[i];
     if(/\.(mov|hevc|mkv|avi)$/i.test(f.name)&&!confirm(f.name+' pode não tocar no navegador do cliente (formato do iPhone/câmera). O mais seguro é converter para MP4 (H.264) antes de enviar. Enviar mesmo assim?')){continue;}
+    if(/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name)){
+      prog.textContent='Verificando o vídeo '+f.name+'…';
+      if(!(await podeTocar(f))&&!confirm(f.name+' NÃO abre neste navegador (provavelmente está em HEVC/H.265). Os clientes também podem não conseguir assistir. Converta para MP4 H.264 (HandBrake) ou mude o iPhone para "Mais compatível". Enviar mesmo assim?')){continue;}
+    }
     const limpo=f.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-');
     prog.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — 0%`;
     try{

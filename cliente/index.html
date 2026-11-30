@@ -32,6 +32,12 @@ h1 em{font-family:'Cormorant Garamond',serif;font-weight:500;color:#ff4d4d}
 .card .nm{font-size:20px;letter-spacing:.05em;margin-top:5px;line-height:1.25}
 .card .lock{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:rgba(10,7,7,.6);border:1px solid rgba(242,237,230,.5);display:flex;align-items:center;justify-content:center}
 .msg{opacity:.7;padding:40px 0}
+@keyframes brilho{0%{background-position:-400px 0}100%{background-position:400px 0}}
+.sk{background:#14090a linear-gradient(100deg,#14090a 30%,#2a1215 50%,#14090a 70%);background-size:800px 100%;animation:brilho 1.3s linear infinite}
+.card.sk img{opacity:0}.card img{transition:opacity .4s,transform .5s}
+.it.sk{min-height:190px}.it.sk img,.it.sk video{opacity:0}.it img,.it video{transition:opacity .35s}
+.it.erro-v{min-height:0;padding:26px 14px;text-align:center;font-size:13px;line-height:1.5;color:#ffb3b3;background:#1a0a0c}
+.lb .aviso{max-width:420px;text-align:center;line-height:1.6;padding:24px;background:#14090a;border:1px solid rgba(242,237,230,.25)}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(5,3,3,.92);display:none;align-items:center;justify-content:center;padding:20px}
 .modal.on{display:flex}
 .caixa{background:#14090a;border:1px solid rgba(242,237,230,.2);padding:34px 30px;width:100%;max-width:420px}
@@ -71,7 +77,7 @@ h1 em{font-family:'Cormorant Garamond',serif;font-weight:500;color:#ff4d4d}
     <h1>Área do <em>Cliente</em></h1>
     <p class="sub">Encontre o seu álbum pelo nome e digite o código que a Lume Films te enviou para ver e baixar suas fotos e vídeos.</p>
     <input class="busca" id="busca" type="search" placeholder="Pesquisar pelo nome do álbum…" autocomplete="off">
-    <div class="grid" id="grid"></div>
+    <div class="grid" id="grid"><div class="card sk" style="cursor:default"></div><div class="card sk" style="cursor:default"></div><div class="card sk" style="cursor:default"></div><div class="card sk" style="cursor:default"></div><div class="card sk" style="cursor:default"></div><div class="card sk" style="cursor:default"></div></div>
     <div class="msg" id="msg">Carregando álbuns…</div>
   </div>
   <div id="album" hidden>
@@ -118,7 +124,7 @@ async function carregar(){
 function desenhar(){
   const q=norm($('busca').value.trim());
   const f=albuns.filter(a=>!q||norm(a.nome).includes(q));
-  $('grid').innerHTML=f.map(a=>`<button class="card" data-id="${a.id}">
+  $('grid').innerHTML=f.map(a=>`<button class="card${a.capa?' sk':''}" data-id="${a.id}">
     ${a.capa?`<img src="/api/cover?a=${a.id}" alt="${esc(a.nome)}" loading="lazy">`:`<div class="vazio">${esc(a.nome.charAt(0).toUpperCase())}</div>`}
     <div class="sombra"></div>
     <div class="lock"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8"><rect x="4" y="9" width="12" height="8" rx="1"/><path d="M7 9V6a3 3 0 016 0v3"/></svg></div>
@@ -158,7 +164,7 @@ async function tentarSalvo(tk){
 function abrirAlbum(d){
   if(d.token&&atual){try{localStorage.setItem('lume_acesso_'+atual.id,JSON.stringify(d.token));}catch{}}
   itens=d.itens;$('titulo').textContent=d.nome;
-  $('mas').innerHTML=itens.length?itens.map((it,i)=>`<div class="it" data-i="${i}">${it.tipo==='video'
+  $('mas').innerHTML=itens.length?itens.map((it,i)=>`<div class="it sk" data-i="${i}">${it.tipo==='video'
     ?`<video src="${it.url}#t=0.1" preload="metadata" muted playsinline></video><div class="play"><span><svg width="20" height="20" viewBox="0 0 20 20" fill="#f2ede6"><path d="M6 4l10 6-10 6z"/></svg></span></div>`
     :`<img src="${it.url}" alt="${esc(it.titulo)}" loading="lazy">`}</div>`).join(''):'<div class="msg">Este álbum ainda não tem arquivos. Volte em breve!</div>';
   $('lista').hidden=true;$('album').hidden=false;window.scrollTo(0,0);
@@ -169,11 +175,22 @@ function abrir(i){
   idx=(i+itens.length)%itens.length;const it=itens[idx];
   $('lbc').innerHTML=it.tipo==='video'?`<video src="${it.url}" controls autoplay playsinline></video>`:`<img src="${it.url}" alt="">`;
   $('lbd').href=it.url+'&baixar=1';$('lb').classList.add('on');
+  const v=$('lbc').querySelector('video');
+  if(v)v.addEventListener('error',()=>{$('lbc').innerHTML='<div class="aviso">Este vídeo não toca neste aparelho/navegador (pode estar num formato como HEVC).<br>Use o botão <b>BAIXAR</b> para assistir no seu aparelho.</div>';});
 }
 function fechar(){$('lb').classList.remove('on');$('lbc').innerHTML='';}
 $('lbx').onclick=fechar;$('lbp').onclick=()=>abrir(idx-1);$('lbq').onclick=()=>abrir(idx+1);
 $('lb').addEventListener('click',e=>{if(e.target===$('lb'))fechar();});
 document.addEventListener('keydown',e=>{if(!$('lb').classList.contains('on'))return;if(e.key==='Escape')fechar();if(e.key==='ArrowLeft')abrir(idx-1);if(e.key==='ArrowRight')abrir(idx+1);});
+function pronto(el){const b=el.closest('.it,.card');if(b)b.classList.remove('sk');}
+function falhou(el){
+  const b=el.closest('.it');
+  if(b){b.classList.remove('sk');b.classList.add('erro-v');b.innerHTML=el.tagName==='VIDEO'?'Não foi possível mostrar este vídeo aqui.<br>Toque para tentar abrir ou baixar.':'Não foi possível carregar esta foto.';return;}
+  const c=el.closest('.card');if(c){c.classList.remove('sk');el.style.display='none';}
+}
+document.addEventListener('load',e=>{if(e.target.tagName==='IMG')pronto(e.target);},true);
+document.addEventListener('loadeddata',e=>{if(e.target.tagName==='VIDEO')pronto(e.target);},true);
+document.addEventListener('error',e=>{const t=e.target;if(t&&(t.tagName==='IMG'||t.tagName==='VIDEO')&&!t.closest('.lb'))falhou(t);},true);
 const swipe={x:0};
 $('lb').addEventListener('touchstart',e=>{swipe.x=e.changedTouches[0].clientX;},{passive:true});
 $('lb').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-swipe.x;if(Math.abs(dx)>60)abrir(idx+(dx<0?1:-1));},{passive:true});
