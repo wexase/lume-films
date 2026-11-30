@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel · Lume Films</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a0707;color:#f2ede6;font-family:'Jost',system-ui,sans-serif;min-height:100vh}
+.w{max-width:980px;margin:0 auto;padding:28px 20px 80px}
+h1{font-weight:400;letter-spacing:.06em;font-size:30px;margin:0}
+h2{font-weight:500;font-size:20px;margin:0 0 14px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.box{background:#14090a;border:1px solid rgba(242,237,230,.18);padding:22px;margin-bottom:22px}
+.inp{width:100%;background:#0a0707;border:1px solid rgba(242,237,230,.25);color:#f2ede6;font:inherit;font-size:16px;padding:13px 14px}
+.inp:focus{outline:none;border-color:#e0202f}
+.btn{cursor:pointer;font:inherit;font-size:12px;letter-spacing:.2em;padding:13px 20px;border:0;background:#e0202f;color:#fff;font-weight:600;min-height:44px}
+.btn.sec{background:transparent;color:#f2ede6;border:1px solid rgba(242,237,230,.45);font-weight:400}
+.btn.peq{padding:8px 12px;min-height:34px;font-size:11px}
+.btn.perigo{background:transparent;border:1px solid #ff6b6b;color:#ff8a8a;font-weight:400}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>div{flex:1;min-width:200px}
+label{display:block;font-size:11px;letter-spacing:.2em;opacity:.7;margin-bottom:6px}
+.erro{color:#ff6b6b;font-size:14px;min-height:20px;margin-top:8px}
+.ok{color:#7be0a0}
+.al{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.cap{width:84px;height:104px;background:#0a0707;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:11px;opacity:.9;border:1px solid rgba(242,237,230,.18)}
+.det{margin-top:18px;border-top:1px solid rgba(242,237,230,.15);padding-top:18px}
+.fs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:14px}
+.f{position:relative;background:#0a0707;aspect-ratio:1;overflow:hidden;border:1px solid rgba(242,237,230,.12)}
+.f img,.f video{width:100%;height:100%;object-fit:cover;display:block}
+.f .t{position:absolute;left:0;right:0;bottom:0;padding:5px;background:rgba(10,7,7,.8);display:flex;gap:4px;justify-content:center}
+.f .t button{cursor:pointer;background:transparent;color:#f2ede6;border:1px solid rgba(242,237,230,.4);font:inherit;font-size:10px;padding:3px 6px}
+.f.capa{outline:2px solid #e0202f}
+.prog{font-size:13px;opacity:.85;margin-top:8px;line-height:1.6}
+code{background:#0a0707;padding:2px 7px;border:1px solid rgba(242,237,230,.2)}
+small{opacity:.65}
+</style>
+</head>
+<body>
+<div class="w">
+  <div id="vLogin" hidden>
+    <div class="box" style="max-width:420px;margin:12vh auto 0">
+      <h1 style="font-size:24px;margin-bottom:6px">Painel da Lume Films</h1>
+      <p style="opacity:.7;margin:0 0 18px">Entre com a sua senha de administrador.</p>
+      <form id="fLogin"><input class="inp" id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required>
+        <div class="erro" id="eLogin"></div><button class="btn" style="margin-top:8px;width:100%">ENTRAR</button></form>
+    </div>
+  </div>
+
+  <div id="vPainel" hidden>
+    <div class="bar"><h1>Álbuns dos clientes</h1>
+      <div class="row"><a class="btn sec" href="/cliente/" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center">VER PÁGINA DO CLIENTE</a><button class="btn sec" id="sair">SAIR</button></div></div>
+
+    <div class="box">
+      <h2>Criar novo álbum</h2>
+      <form id="fNovo" class="row">
+        <div><label>NOME DO ÁLBUM (aparece na capa)</label><input class="inp" id="nNome" placeholder="Ex.: Aniversário da Olívia" required></div>
+        <div><label>CÓDIGO DE ACESSO</label><input class="inp" id="nCod" placeholder="Ex.: olivia-4821" required></div>
+        <button type="button" class="btn sec" id="gerar">GERAR CÓDIGO</button>
+        <button class="btn">CRIAR</button>
+      </form>
+      <div class="erro" id="eNovo"></div>
+      <small>Dica: use um código com letras e números, difícil de adivinhar. Anote e envie ao cliente — depois de criado, o código não pode ser lido de novo (só trocado).</small>
+    </div>
+
+    <div id="lista"></div>
+  </div>
+</div>
+
+<script type="module">
+import { upload } from 'https://esm.sh/@vercel/blob@2.9.0/client';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let albuns=[],aberto=null;
+
+async function api(corpo){
+  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&corpo.acao!=='login'){mostrarLogin();throw new Error('Sessão expirada.');}
+  if(!r.ok) throw new Error(d.erro||'Erro');
+  return d;
+}
+function mostrarLogin(){ $('vPainel').hidden=true;$('vLogin').hidden=false; }
+async function iniciar(){
+  try{ const d=await api({acao:'listar'}); albuns=d.albuns; $('vLogin').hidden=true;$('vPainel').hidden=false; desenhar(); }
+  catch{ mostrarLogin(); }
+}
+$('fLogin').onsubmit=async e=>{e.preventDefault();$('eLogin').textContent='';
+  try{await api({acao:'login',senha:$('senha').value});$('senha').value='';await iniciar();}
+  catch(err){$('eLogin').textContent=err.message;}};
+$('sair').onclick=async()=>{await api({acao:'sair'}).catch(()=>{});mostrarLogin();};
+$('gerar').onclick=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const a=new Uint32Array(8);crypto.getRandomValues(a);a.forEach(n=>s+=c[n%c.length]);$('nCod').value=s.slice(0,4)+'-'+s.slice(4);};
+$('fNovo').onsubmit=async e=>{e.preventDefault();$('eNovo').textContent='';
+  try{const d=await api({acao:'criar',nome:$('nNome').value,codigo:$('nCod').value});
+    aberto=d.album.id;$('eNovo').innerHTML='<span class="ok">Álbum criado! Código: <code>'+esc($('nCod').value)+'</code> — anote para enviar ao cliente.</span>';
+    $('nNome').value='';$('nCod').value='';albuns=(await api({acao:'listar'})).albuns;desenhar();}
+  catch(err){$('eNovo').textContent=err.message;}};
+
+function desenhar(){
+  $('lista').innerHTML=albuns.length?albuns.map(a=>{
+    const ab=aberto===a.id;
+    return `<div class="box" data-id="${a.id}">
+      <div class="al">
+        ${a.capa?`<img class="cap" src="/api/cover?a=${a.id}&v=${Date.now()}" alt="">`:'<div class="cap">sem capa</div>'}
+        <div style="flex:1;min-width:180px"><h2 style="margin:0">${esc(a.nome)}</h2><small>${a.arquivos.length} arquivo(s)</small></div>
+        <button class="btn sec" data-a="abrir">${ab?'FECHAR':'GERENCIAR'}</button>
+      </div>
+      ${ab?detalhe(a):''}</div>`;}).join(''):'<p style="opacity:.7">Nenhum álbum ainda. Crie o primeiro acima.</p>';
+}
+function detalhe(a){
+  return `<div class="det">
+    <div class="row" style="margin-bottom:18px">
+      <div><label>NOME</label><input class="inp" data-i="nome" value="${esc(a.nome)}"></div>
+      <div><label>NOVO CÓDIGO (deixe vazio para manter)</label><input class="inp" data-i="codigo" placeholder="novo código"></div>
+      <button class="btn sec" data-a="salvar">SALVAR</button>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <div><label>ADICIONAR FOTOS E VÍDEOS</label><input type="file" data-i="arqs" multiple accept="image/*,video/*" class="inp"></div>
+      <div><label>ENVIAR UMA CAPA</label><input type="file" data-i="capa" accept="image/*" class="inp"></div>
+    </div>
+    <div class="prog" data-i="prog"></div>
+    <div class="fs">${a.arquivos.map(f=>`<div class="f" data-f="${f.id}">
+      ${f.tipo==='video'?`<video src="/api/file?a=${a.id}&f=${f.id}#t=0.1" preload="metadata" muted></video>`:`<img src="/api/file?a=${a.id}&f=${f.id}" loading="lazy" alt="">`}
+      <div class="t">${f.tipo==='foto'?'<button data-a="capaDe">CAPA</button>':''}<button data-a="rem">APAGAR</button></div></div>`).join('')}</div>
+    <div style="margin-top:22px"><button class="btn perigo peq" data-a="apagar">APAGAR ÁLBUM INTEIRO</button></div>
+  </div>`;
+}
+$('lista').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const box=b.closest('.box');const id=box.dataset.id;const a=albuns.find(x=>x.id===id);
+  const ac=b.dataset.a;
+  try{
+    if(ac==='abrir'){aberto=aberto===id?null:id;desenhar();return;}
+    if(ac==='salvar'){const nome=box.querySelector('[data-i=nome]').value,codigo=box.querySelector('[data-i=codigo]').value;
+      await api({acao:'editar',id,nome,codigo:codigo||undefined});albuns=(await api({acao:'listar'})).albuns;desenhar();
+      if(codigo) alert('Código trocado para: '+codigo);return;}
+    if(ac==='capaDe'){const f=b.closest('.f').dataset.f;await api({acao:'definir-capa',id,arquivo:f});albuns=(await api({acao:'listar'})).albuns;desenhar();return;}
+    if(ac==='rem'){if(!confirm('Apagar este arquivo?'))return;await api({acao:'remover-arquivo',id,arquivo:b.closest('.f').dataset.f});albuns=(await api({acao:'listar'})).albuns;desenhar();return;}
+    if(ac==='apagar'){if(!confirm('Apagar o álbum "'+a.nome+'" e TODOS os arquivos dele? Não dá para desfazer.'))return;
+      await api({acao:'apagar-album',id});aberto=null;albuns=(await api({acao:'listar'})).albuns;desenhar();return;}
+  }catch(err){alert(err.message);}
+});
+$('lista').addEventListener('change',async e=>{
+  const inp=e.target.closest('input[type=file]');if(!inp||!inp.files.length)return;
+  const box=inp.closest('.box');const id=box.dataset.id;const prog=box.querySelector('[data-i=prog]');
+  const arquivos=[...inp.files];const ehCapa=inp.dataset.i==='capa';
+  const feitos=[];let erros=0;
+  for(let i=0;i<arquivos.length;i++){
+    const f=arquivos[i];
+    const limpo=f.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-');
+    prog.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — 0%`;
+    try{
+      const r=await upload(`albuns/${id}/${limpo}`,f,{access:'private',handleUploadUrl:'/api/admin-upload',multipart:f.size>8*1024*1024,
+        onUploadProgress:p=>{prog.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — ${Math.round(p.percentage)}%`;}});
+      feitos.push({path:r.pathname,contentType:f.type,titulo:f.name});
+    }catch(err){erros++;prog.textContent='Erro ao enviar '+f.name+': '+err.message;}
+  }
+  try{
+    if(ehCapa&&feitos[0]) await api({acao:'definir-capa',id,path:feitos[0].path});
+    else if(feitos.length) await api({acao:'add-arquivos',id,arquivos:feitos});
+    albuns=(await api({acao:'listar'})).albuns;desenhar();
+    const p2=document.querySelector(`[data-id="${id}"] [data-i=prog]`);
+    if(p2) p2.innerHTML=erros?`<span class="erro">${erros} arquivo(s) com erro.</span>`:'<span class="ok">Pronto!</span>';
+  }catch(err){alert(err.message);}
+});
+iniciar();
+</script>
+</body>
+</html>
