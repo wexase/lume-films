@@ -125,6 +125,8 @@ $('busca').addEventListener('input',desenhar);
 $('grid').addEventListener('click',e=>{
   const c=e.target.closest('.card');if(!c)return;
   atual=albuns.find(a=>a.id===c.dataset.id);
+  const salvo=lerSalvo(atual.id);
+  if(salvo){tentarSalvo(salvo);return;}
   $('mNome').textContent=atual.nome;$('codigo').value='';$('erro').textContent='';
   $('modal').classList.add('on');setTimeout(()=>$('codigo').focus(),50);
 });
@@ -139,7 +141,18 @@ $('form').addEventListener('submit',async e=>{
   }catch{$('erro').textContent='Erro de conexão.';}
   $('entrar').disabled=false;
 });
+function lerSalvo(id){try{return JSON.parse(localStorage.getItem('lume_acesso_'+id)||'null');}catch{return null;}}
+async function tentarSalvo(tk){
+  try{
+    const r=await fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:atual.id,token:tk})});
+    if(r.ok){abrirAlbum(await r.json());return;}
+  }catch{}
+  try{localStorage.removeItem('lume_acesso_'+atual.id);}catch{}
+  $('mNome').textContent=atual.nome;$('codigo').value='';$('erro').textContent='';
+  $('modal').classList.add('on');setTimeout(()=>$('codigo').focus(),50);
+}
 function abrirAlbum(d){
+  if(d.token&&atual){try{localStorage.setItem('lume_acesso_'+atual.id,JSON.stringify(d.token));}catch{}}
   itens=d.itens;$('titulo').textContent=d.nome;
   $('mas').innerHTML=itens.length?itens.map((it,i)=>`<div class="it" data-i="${i}">${it.tipo==='video'
     ?`<video src="${it.url}#t=0.1" preload="metadata" muted playsinline></video><div class="play"><span><svg width="20" height="20" viewBox="0 0 20 20" fill="#f2ede6"><path d="M6 4l10 6-10 6z"/></svg></span></div>`
