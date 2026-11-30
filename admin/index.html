@@ -150,6 +150,7 @@ $('lista').addEventListener('change',async e=>{
   const feitos=[];let erros=0;
   for(let i=0;i<arquivos.length;i++){
     const f=arquivos[i];
+    if(/\.(mov|hevc|mkv|avi)$/i.test(f.name)&&!confirm(f.name+' pode não tocar no navegador do cliente (formato do iPhone/câmera). O mais seguro é converter para MP4 (H.264) antes de enviar. Enviar mesmo assim?')){continue;}
     const limpo=f.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-');
     prog.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — 0%`;
     try{

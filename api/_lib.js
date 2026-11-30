@@ -92,8 +92,11 @@ export async function entregar(request, path, { cache = 'private, max-age=3600' 
   const range = request.headers.get('range');
   const r = await get(path, { access: 'private', headers: range ? { range } : undefined });
   if (!r || !r.stream) return new Response('Não encontrado', { status: 404 });
+  const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+  const ext = (path.split('.').pop() || '').toLowerCase();
+  const tipo = MIME[ext] || r.blob.contentType || 'application/octet-stream';
   const h = new Headers({
-    'Content-Type': r.blob.contentType || 'application/octet-stream',
+    'Content-Type': tipo,
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': cache,
     'Accept-Ranges': 'bytes',
