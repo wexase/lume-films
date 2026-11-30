@@ -104,7 +104,7 @@ function enviarR2(url,arq,tipo,onP){
     const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',tipo);
     x.upload.onprogress=e=>{if(e.lengthComputable)onP(Math.round(e.loaded/e.total*100));};
     x.onload=()=>x.status>=200&&x.status<300?ok():no(new Error('Falha no envio ('+x.status+')'));
-    x.onerror=()=>no(new Error('Falha de rede no envio'));
+    x.onerror=()=>no(new Error('o navegador foi bloqueado ao enviar para o R2 (provável CORS do bucket não configurado ou arquivo bloqueado)'));
     x.send(arq);
   });
 }
@@ -179,7 +179,7 @@ $('lista').addEventListener('change',async e=>{
   const inp=e.target.closest('input[type=file]');if(!inp||!inp.files.length)return;
   const box=inp.closest('.box');const id=box.dataset.id;const prog=box.querySelector('[data-i=prog]');
   const arquivos=[...inp.files];const ehCapa=inp.dataset.i==='capa';
-  const feitos=[];let erros=0;
+  const feitos=[];let erros=0;const msgs=[];
   for(let i=0;i<arquivos.length;i++){
     const f=arquivos[i];
     if(/\.(mov|hevc|mkv|avi)$/i.test(f.name)&&!confirm(f.name+' pode não tocar no navegador do cliente (formato do iPhone/câmera). O mais seguro é converter para MP4 (H.264) antes de enviar. Enviar mesmo assim?')){continue;}
@@ -190,14 +190,14 @@ $('lista').addEventListener('change',async e=>{
       await enviarR2(pre.url,f,pre.tipo,p=>{prog.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — ${p}%`;});
       const r={pathname:pre.path};
       feitos.push({path:r.pathname,contentType:f.type,titulo:f.name});
-    }catch(err){erros++;prog.textContent='Erro ao enviar '+f.name+': '+err.message;}
+    }catch(err){erros++;msgs.push(f.name+': '+err.message);prog.textContent='Erro ao enviar '+f.name+': '+err.message;}
   }
   try{
     if(ehCapa&&feitos[0]) await api({acao:'definir-capa',id,path:feitos[0].path});
     else if(feitos.length) await api({acao:'add-arquivos',id,arquivos:feitos});
     albuns=(await api({acao:'listar'})).albuns;desenhar();
     const p2=document.querySelector(`[data-id="${id}"] [data-i=prog]`);
-    if(p2) p2.innerHTML=erros?`<span class="erro">${erros} arquivo(s) com erro.</span>`:'<span class="ok">Pronto!</span>';
+    if(p2) p2.innerHTML=erros?`<span class="erro">${erros} arquivo(s) com erro:<br>${msgs.map(esc).join('<br>')}</span>`:'<span class="ok">Pronto!</span>';
   }catch(err){alert(err.message);}
 });
 iniciar();
