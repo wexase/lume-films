@@ -141,9 +141,24 @@ export const LIMITE_BYTES = () => Math.round((Number(process.env.R2_LIMITE_GB) |
 export async function usoBytes() {
   let total = 0, token;
   do {
-    const r = await s3().send(new ListObjectsV2Command({ Bucket: BUCKET(), Prefix: 'albuns/', ContinuationToken: token }));
+    const r = await s3().send(new ListObjectsV2Command({ Bucket: BUCKET(), ContinuationToken: token }));
     for (const o of r.Contents || []) total += o.Size || 0;
     token = r.IsTruncated ? r.NextContinuationToken : undefined;
   } while (token);
   return total;
+}
+
+// ---- Portfólio editável pelo painel ----
+const PF_PATH = 'dados/portfolio.json';
+export async function lerPf() {
+  try {
+    const r = await s3().send(new GetObjectCommand({ Bucket: BUCKET(), Key: PF_PATH }));
+    return JSON.parse(await r.Body.transformToString());
+  } catch (e) {
+    if (e?.name === 'NoSuchKey' || e?.$metadata?.httpStatusCode === 404) return null;
+    throw e;
+  }
+}
+export async function salvarPf(db) {
+  await s3().send(new PutObjectCommand({ Bucket: BUCKET(), Key: PF_PATH, Body: JSON.stringify(db), ContentType: 'application/json' }));
 }

@@ -40,6 +40,18 @@ label{display:block;font-size:11px;letter-spacing:.2em;opacity:.7;margin-bottom:
 .prog{font-size:13px;opacity:.85;margin-top:8px;line-height:1.6}
 code{background:#0a0707;padding:2px 7px;border:1px solid rgba(242,237,230,.2)}
 small{opacity:.65}
+.tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.tab{cursor:pointer;font:inherit;font-size:12px;letter-spacing:.18em;padding:13px 18px;background:transparent;color:#f2ede6;border:1px solid rgba(242,237,230,.35);min-height:44px}
+.tab.on{background:#f2ede6;color:#0a0908;border-color:#f2ede6}
+.pi{display:flex;gap:14px;align-items:flex-start;padding:14px;margin-bottom:12px;background:#14090a;border:1px solid rgba(242,237,230,.18)}
+.pi .th{width:96px;height:120px;flex:none;object-fit:cover;background:#0a0707;border:1px solid rgba(242,237,230,.18)}
+.pi .cp{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.pi .cp .full{grid-column:1/-1}
+.pi .ac{display:flex;flex-direction:column;gap:6px;flex:none}
+.pi .ac button{cursor:pointer;background:transparent;color:#f2ede6;border:1px solid rgba(242,237,230,.4);font:inherit;min-width:44px;min-height:40px}
+.pi .ac button.x{border-color:#ff6b6b;color:#ff8a8a}
+.tag{display:inline-block;font-size:10px;letter-spacing:.2em;padding:3px 8px;border:1px solid rgba(242,237,230,.3);opacity:.8}
+@media(max-width:700px){.pi{flex-wrap:wrap}.pi .th{width:72px;height:90px}.pi .cp{grid-template-columns:1fr;flex-basis:calc(100% - 90px)}.pi .ac{flex-direction:row;width:100%}.pi .ac button{flex:1}.tab{flex:1;padding:12px 8px;font-size:11px}}
 .f .t button{min-height:28px}
 @media(max-width:700px){
  .w{padding:16px 14px 70px}
@@ -72,9 +84,11 @@ small{opacity:.65}
   </div>
 
   <div id="vPainel" hidden>
-    <div class="bar"><h1>Álbuns dos clientes</h1>
+    <div class="bar"><h1>Painel Lume Films</h1>
       <div class="row"><a class="btn sec" href="/cliente/" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center">VER PÁGINA DO CLIENTE</a><button class="btn sec" id="sair">SAIR</button></div></div>
 
+    <div class="tabs"><button class="tab on" data-t="tAlbuns">ÁLBUNS DOS CLIENTES</button><button class="tab" data-t="tPf">PORTFÓLIO DO SITE</button></div>
+    <div id="tAlbuns">
     <div class="box">
       <h2>Criar novo álbum</h2>
       <form id="fNovo" class="row">
@@ -89,6 +103,21 @@ small{opacity:.65}
 
     <div class="box" id="uso" style="padding:16px 22px"><small>Calculando espaço usado…</small></div>
     <div id="lista"></div>
+    </div>
+    <div id="tPf" hidden>
+      <div class="box">
+        <h2>Portfólio do site</h2>
+        <p style="margin:0 0 14px;opacity:.75;font-size:15px;line-height:1.5">Adicione, ordene e renomeie as fotos e vídeos da seção Portfólio do site. As fotos são reduzidas automaticamente antes de enviar. Depois de mexer, clique em <b>SALVAR</b>.</p>
+        <div id="pfAviso"></div>
+        <div class="row">
+          <div><label>ADICIONAR FOTOS E VÍDEOS</label><input type="file" id="pfArqs" multiple accept="image/*,video/*" class="inp"></div>
+          <div style="max-width:200px;min-width:140px"><label>MOSTRAR ANTES DO "VER MAIS"</label><input class="inp" id="pfInicial" type="number" min="3" max="60" value="12"></div>
+          <button class="btn" id="pfSalvar">SALVAR</button>
+        </div>
+        <div class="prog" id="pfProg"></div>
+      </div>
+      <div id="pfLista"></div>
+    </div>
   </div>
 </div>
 
@@ -218,6 +247,126 @@ $('lista').addEventListener('change',async e=>{
     const p2=document.querySelector(`[data-id="${id}"] [data-i=prog]`);
     if(p2) p2.innerHTML=erros?`<span class="erro">${erros} arquivo(s) com erro:<br>${msgs.map(esc).join('<br>')}</span>`:'<span class="ok">Pronto!</span>';
   }catch(err){alert(err.message);}
+});
+
+// ---------- Portfólio do site ----------
+let pf=[],pfExiste=false,pfSujo=false;
+const pfp=$('pfProg');
+function marcar(v){pfSujo=v;$('pfSalvar').textContent=v?'SALVAR ALTERAÇÕES':'SALVAR';$('pfSalvar').style.opacity=v?1:.6;}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  $('tAlbuns').hidden=b.dataset.t!=='tAlbuns';$('tPf').hidden=b.dataset.t!=='tPf';
+  if(b.dataset.t==='tPf'&&!pfCarregado)pfCarregar();
+});
+let pfCarregado=false;
+async function pfCarregar(){
+  try{
+    const d=await api({acao:'pf-listar'});pfCarregado=true;
+    if(d.db){pf=d.db.itens;pfExiste=true;$('pfInicial').value=d.db.inicial||12;}
+    else{pf=[];pfExiste=false;}
+    marcar(false);pfDesenhar();
+  }catch(err){pfp.innerHTML='<span class="erro">'+esc(err.message)+'</span>';}
+}
+function urlDe(it,capa){
+  if(capa&&it._prevCapa)return it._prevCapa;
+  if(it._prev&&!capa)return it._prevCapa&&it.tipo==='video'?it._prevCapa:it._prev;
+  const k=capa?it.capa:it.arquivo;
+  if(it.origem==='r2')return `/api/pf?i=${it.id}${capa?'&c=1':''}`;
+  return '/'+k;
+}
+function pfDesenhar(){
+  const cats=[...new Set(pf.filter(i=>i.tipo==='foto'&&i.cat).map(i=>i.cat))];
+  $('pfAviso').innerHTML=pfExiste?'':`<div class="box" style="border-color:#e0202f;margin-bottom:16px"><b>O painel ainda não está controlando o portfólio.</b><p style="margin:8px 0 12px;font-size:14px;opacity:.85">Por enquanto o site usa a lista antiga (arquivo <code>portfolio.js</code>). Importe a lista atual para começar a editar por aqui — nada muda no site até você salvar.</p><button class="btn" id="pfImportar">IMPORTAR PORTFÓLIO ATUAL</button></div>`;
+  $('pfLista').innerHTML=`<datalist id="dlCats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`+(pf.length?pf.map((it,i)=>`<div class="pi" data-i="${i}">
+    ${it.tipo==='video'&&!it.capa&&!it._prevCapa?'<div class="th" style="display:flex;align-items:center;justify-content:center;font-size:11px">vídeo</div>':`<img class="th" src="${urlDe(it,it.tipo==='video')}" alt="" loading="lazy">`}
+    <div class="cp">
+      <div class="full"><span class="tag">${it.tipo==='video'?'VÍDEO':'FOTO'}</span></div>
+      <div class="full"><label>NOME (aparece embaixo da foto)</label><input class="inp" data-f="titulo" value="${esc(it.titulo)}" maxlength="80"></div>
+      <div><label>ETIQUETA (palavra vermelha)</label><input class="inp" data-f="etiqueta" value="${esc(it.etiqueta)}" maxlength="30"></div>
+      ${it.tipo==='foto'?`<div><label>CATEGORIA (filtro)</label><input class="inp" data-f="cat" list="dlCats" value="${esc(it.cat)}" maxlength="30" placeholder="ex.: eventos"></div>`:'<div></div>'}
+    </div>
+    <div class="ac"><button data-a="sobe" aria-label="Subir">▲</button><button data-a="desce" aria-label="Descer">▼</button><button class="x" data-a="del" aria-label="Remover">🗑</button></div>
+  </div>`).join(''):'<p style="opacity:.7">Nenhum item. Adicione fotos ou vídeos acima.</p>');
+}
+$('pfLista').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const i=+e.target.closest('.pi').dataset.i;pf[i][f]=e.target.value;marcar(true);});
+$('pfLista').addEventListener('click',e=>{
+  if(e.target.id==='pfImportar'){return pfImportar();}
+  const b=e.target.closest('[data-a]');if(!b)return;const i=+b.closest('.pi').dataset.i;
+  if(b.dataset.a==='sobe'&&i>0){[pf[i-1],pf[i]]=[pf[i],pf[i-1]];}
+  else if(b.dataset.a==='desce'&&i<pf.length-1){[pf[i+1],pf[i]]=[pf[i],pf[i+1]];}
+  else if(b.dataset.a==='del'){if(!confirm('Remover "'+(pf[i].titulo||'este item')+'" do portfólio?'))return;pf.splice(i,1);}
+  marcar(true);pfDesenhar();
+});
+$('pfInicial').addEventListener('input',()=>marcar(true));
+function pfImportar(){
+  const sc=document.createElement('script');sc.src='/portfolio.js?'+Date.now();
+  sc.onload=()=>{
+    const L=window.PORTFOLIO||[];
+    pf=L.map(p=>({id:crypto.randomUUID().slice(0,8),tipo:p.tipo==='video'?'video':'foto',cat:p.cat||'',etiqueta:p.etiqueta||'',titulo:p.titulo||'',origem:'repo',arquivo:p.arquivo,capa:p.capa||''}));
+    $('pfInicial').value=window.PORTFOLIO_INICIAL||12;pfExiste=true;marcar(true);pfDesenhar();
+    pfp.innerHTML='Importado: '+pf.length+' itens. Confira e clique em <b>SALVAR</b>.';
+  };
+  sc.onerror=()=>{pfp.innerHTML='<span class="erro">Não consegui ler o portfolio.js.</span>';};
+  document.head.appendChild(sc);
+}
+$('pfSalvar').onclick=async()=>{
+  if(!pfExiste){pfp.innerHTML='<span class="erro">Clique primeiro em IMPORTAR PORTFÓLIO ATUAL.</span>';return;}
+  try{
+    const itens=pf.map(({_prev,_prevCapa,...r})=>r);
+    await api({acao:'pf-salvar',itens,inicial:+$('pfInicial').value||12});
+    pf.forEach(i=>{delete i._prev;delete i._prevCapa;});
+    marcar(false);pfp.innerHTML='<span class="ok">Salvo! O site atualiza em até 1 minuto.</span>';atualizarUso();
+  }catch(err){pfp.innerHTML='<span class="erro">'+esc(err.message)+'</span>';}
+};
+async function reduzir(f){
+  try{
+    const bmp=await createImageBitmap(f,{imageOrientation:'from-image'});
+    const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.84));
+    return b||f;
+  }catch{return f;}
+}
+function capturarCapa(f){return new Promise(res=>{
+  const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;const u=URL.createObjectURL(f);
+  const fim=b=>{clearTimeout(t);URL.revokeObjectURL(u);res(b);};const t=setTimeout(()=>fim(null),10000);
+  v.onerror=()=>fim(null);
+  v.onloadeddata=()=>{v.currentTime=Math.min(1,(v.duration||2)*0.1);};
+  v.onseeked=()=>{const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>fim(b),'image/jpeg',0.82);};
+  v.src=u;});}
+$('pfArqs').addEventListener('change',async e=>{
+  const arquivos=[...e.target.files];if(!arquivos.length)return;
+  if(!pfExiste){pfp.innerHTML='<span class="erro">Clique primeiro em IMPORTAR PORTFÓLIO ATUAL (acima) para o painel assumir a lista.</span>';e.target.value='';return;}
+  const cat0=(pf.find(i=>i.tipo==='foto'&&i.cat)||{}).cat||'eventos';
+  let erros=0;const msgs=[];
+  for(let i=0;i<arquivos.length;i++){
+    const f=arquivos[i];const video=/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name);
+    const base=f.name.replace(/\.[^.]+$/,'');
+    try{
+      pfp.textContent=`Preparando ${i+1} de ${arquivos.length}: ${f.name}…`;
+      let blob=f,tipoArq=f.type,nome=f.name,capaBlob=null;
+      if(video){
+        if(!(await podeTocar(f))&&!confirm(f.name+' NÃO abre neste navegador (provavelmente HEVC/H.265) e pode não tocar para os visitantes. Converta para MP4 H.264 ou mude o iPhone para "Mais compatível". Enviar mesmo assim?'))continue;
+        capaBlob=await capturarCapa(f);
+      }else{
+        blob=await reduzir(f);tipoArq=blob.type||'image/jpeg';nome=base+(tipoArq==='image/jpeg'?'.jpg':f.name.slice(f.name.lastIndexOf('.')));
+      }
+      const pre=await api2('/api/admin-upload',{pasta:'portfolio',nome,tipo:tipoArq,tamanho:blob.size});
+      await enviarR2(pre.url,blob,pre.tipo,p=>{pfp.textContent=`Enviando ${i+1} de ${arquivos.length}: ${f.name} — ${p}%`;});
+      const item={id:crypto.randomUUID().slice(0,8),tipo:video?'video':'foto',cat:video?'':cat0,etiqueta:video?'VÍDEO':cat0.toUpperCase(),titulo:base.replace(/[-_]+/g,' ').slice(0,80),origem:'r2',arquivo:pre.path,capa:''};
+      if(video&&capaBlob){
+        const pc=await api2('/api/admin-upload',{pasta:'portfolio',nome:base+'-capa.jpg',tipo:'image/jpeg',tamanho:capaBlob.size});
+        await enviarR2(pc.url,capaBlob,pc.tipo,()=>{});item.capa=pc.path;item._prevCapa=URL.createObjectURL(capaBlob);
+      }
+      item._prev=video?'':URL.createObjectURL(blob);
+      pf.unshift(item);marcar(true);pfDesenhar();
+    }catch(err){erros++;msgs.push(f.name+': '+err.message);}
+  }
+  e.target.value='';
+  pfp.innerHTML=erros?`<span class="erro">${erros} arquivo(s) com erro:<br>${msgs.map(esc).join('<br>')}</span>`:'<span class="ok">Enviado! Ajuste os nomes e clique em SALVAR.</span>';
+  atualizarUso();
 });
 iniciar();
 </script>

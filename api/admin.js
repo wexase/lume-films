@@ -1,5 +1,5 @@
 import {
-  json, lerDb, salvarDb, ehAdmin, assinar, esperar, hashCodigo, novoId, tipoDe, apagarArquivos, configurarCors, usoBytes, LIMITE_BYTES,
+  json, lerDb, salvarDb, ehAdmin, assinar, esperar, hashCodigo, novoId, tipoDe, apagarArquivos, configurarCors, usoBytes, LIMITE_BYTES, lerPf, salvarPf,
 } from './_lib.js';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -35,6 +35,36 @@ export async function POST(request) {
     case 'configurar':
       await configurarCors();
       return json({ ok: true });
+
+    case 'pf-listar':
+      return json({ db: await lerPf() });
+
+    case 'pf-salvar': {
+      const REPO = /^(fotos|videos)\/[A-Za-z0-9._-]+$/;
+      const R2K = /^portfolio\/[A-Za-z0-9._-]+$/;
+      const txt = (v, n) => String(v ?? '').trim().slice(0, n);
+      const itens = [];
+      for (const x of Array.isArray(b.itens) ? b.itens.slice(0, 500) : []) {
+        const origem = x.origem === 'r2' ? 'r2' : 'repo';
+        const ok = (k) => (origem === 'r2' ? R2K : REPO).test(String(k || ''));
+        if (!ok(x.arquivo)) continue;
+        const video = x.tipo === 'video';
+        itens.push({
+          id: /^[a-z0-9-]{4,40}$/.test(x.id || '') ? x.id : novoId(4),
+          tipo: video ? 'video' : 'foto',
+          cat: video ? '' : txt(x.cat, 30).toLowerCase(),
+          etiqueta: txt(x.etiqueta, 30), titulo: txt(x.titulo, 80),
+          origem, arquivo: x.arquivo, capa: video && ok(x.capa) ? x.capa : '',
+        });
+      }
+      const antes = await lerPf();
+      const chaves = (lista) => lista.filter((i) => i.origem === 'r2').flatMap((i) => [i.arquivo, i.capa]).filter(Boolean);
+      const manter = new Set(chaves(itens));
+      const orfas = antes ? chaves(antes.itens).filter((k) => !manter.has(k)) : [];
+      await salvarPf({ itens, inicial: Math.min(60, Math.max(3, Number(b.inicial) || 12)), atualizado: Date.now() });
+      await apagarArquivos(orfas);
+      return json({ ok: true, total: itens.length });
+    }
 
     case 'uso':
       return json({ bytes: await usoBytes(), limite: LIMITE_BYTES() });

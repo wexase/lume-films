@@ -6,10 +6,11 @@ export async function POST(request) {
   let b = {};
   try { b = await request.json(); } catch {}
   const limpo = String(b.nome || 'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-80);
+  const portfolio = b.pasta === 'portfolio';
   const id = String(b.album || '').replace(/[^a-f0-9]/gi, '');
-  if (!id) return json({ erro: 'Álbum inválido' }, 400);
+  if (!portfolio && !id) return json({ erro: 'Álbum inválido' }, 400);
   const tipo = mimePorNome(limpo) !== 'application/octet-stream' ? mimePorNome(limpo) : (b.tipo || 'application/octet-stream');
-  const path = `albuns/${id}/${novoId(5)}-${limpo}`;
+  const path = portfolio ? `portfolio/${novoId(5)}-${limpo}` : `albuns/${id}/${novoId(5)}-${limpo}`;
   try {
     const usado = await usoBytes();
     const novo = Number(b.tamanho) || 0;

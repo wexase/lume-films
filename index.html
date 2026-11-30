@@ -180,6 +180,16 @@ class Component extends DCLogic {
   constructor(p) {
     super(p);
     this.state = { filter: 'todos', more: false, vid: -1, service: 'Ensaio fotográfico', nome: '', data: '', msg: '' };
+    // Se o portfólio foi editado pelo painel (/admin), usa a lista de lá; senão continua com o portfolio.js
+    try {
+      fetch('/api/portfolio').then(r => r.json()).then(d => {
+        if (d && d.itens && d.itens.length) {
+          window.PORTFOLIO = d.itens;
+          if (d.inicial) window.PORTFOLIO_INICIAL = d.inicial;
+          this.setState({ filter: 'todos', more: false });
+        }
+      }).catch(() => {});
+    } catch (e) {}
   }
   renderVals() {
     const st = this.state;
@@ -196,7 +206,7 @@ class Component extends DCLogic {
     const cortar = st.filter === 'todos' && !st.more && visiveis.length > inicial;
     const tiles = (cortar ? visiveis.slice(0, inicial) : visiveis).map(({p,i}) => ({
       isFoto: p.tipo !== 'video', isVideo: p.tipo === 'video',
-      src: './' + p.arquivo, capa: p.capa ? './' + p.capa : '',
+      src: p.src || './' + p.arquivo, capa: p.capaUrl || (p.capa ? './' + p.capa : ''),
       etiqueta: p.etiqueta || '', titulo: p.titulo || '',
       abrir: () => this.setState({ vid: i })
     }));
@@ -209,7 +219,7 @@ class Component extends DCLogic {
       filters, tiles, services, hasMore,
       moreLabel: st.more ? 'VER MENOS' : 'VER MAIS TRABALHOS',
       toggleMore: () => this.setState({ more: !st.more }),
-      modalOn: !!atual, modalSrc: atual ? './' + atual.arquivo : '', modalCapa: atual && atual.capa ? './' + atual.capa : '',
+      modalOn: !!atual, modalSrc: atual ? (atual.src || './' + atual.arquivo) : '', modalCapa: atual ? (atual.capaUrl || (atual.capa ? './' + atual.capa : '')) : '',
       closeV: () => this.setState({ vid: -1 }),
       nome: st.nome, data: st.data, msg: st.msg,
       onNome: (e) => this.setState({ nome: e.target.value }),
