@@ -47,13 +47,12 @@ body{overflow-x:hidden}
 .two>div:empty{display:none !important}
 .flt{gap:8px !important;margin-bottom:24px !important}
 .flt button{padding:10px 14px !important;font-size:11px !important;letter-spacing:.14em !important}
-.mas{gap:10px !important}
+.mas{grid-template-columns:repeat(2,1fr) !important;gap:10px !important}
 .cap-t{font-size:13px !important;letter-spacing:.04em !important}
 .cap{left:12px !important;right:12px !important;bottom:12px !important}
 .foot{padding:24px 20px !important;justify-content:center !important;text-align:center}
 }
-.mas{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.mas::after{content:'';flex:999 1 0}
+.mas{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 a:hover .cta,.cta:hover{background:#f2ede6;color:#0a0908}
 input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
 </style>
@@ -103,7 +102,7 @@ input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
   </div>
   <div class="mas">
     <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
-      <div style="flex:{{ t.ar }} 1 {{ t.basis }}px;aspect-ratio:{{ t.ar }};min-width:0;position:relative;overflow:hidden;background:#14090a">
+      <div style="aspect-ratio:4/5;min-width:0;position:relative;overflow:hidden;background:#14090a">
         <sc-if value="{{ t.isFoto }}" hint-placeholder-val="{{ true }}"><img src="{{ t.src }}" alt="{{ t.titulo }}" loading="lazy" style="display:block;width:100%;height:100%;object-fit:cover"></sc-if>
         <sc-if value="{{ t.isVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.src }}" poster="{{ t.capa }}" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:100%;object-fit:cover"></video><button onClick="{{ t.abrir }}" aria-label="Abrir vídeo em tela maior" style="position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer"><span style="position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(10,7,7,.55);border:1px solid rgba(242,237,230,.6);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5"></path></svg></span></button></sc-if>
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,7,7,.88));pointer-events:none"></div>
@@ -181,7 +180,6 @@ input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    this._ar = {}; this._med = {};
     this.state = { filter: 'todos', more: false, vid: -1, service: 'Ensaio fotográfico', nome: '', data: '', msg: '' };
     try {
       this._n = window.innerWidth <= 820 ? 2 : 3;
@@ -220,25 +218,6 @@ class Component extends DCLogic {
       etiqueta: p.etiqueta || '', titulo: p.titulo || '',
       abrir: () => this.setState({ vid: i })
     }));
-    // Linhas "justificadas": ordem da esquerda para a direita, sem buracos e sem cortar as fotos
-    const alvo = (typeof window !== 'undefined' && window.innerWidth <= 820) ? 200 : 460;
-    this._ar = this._ar || {};
-    tiles.forEach((t, k) => {
-      const u = t.isVideo ? t.capa : t.src;
-      const ar = (u && this._ar[u]) || (t.isVideo ? 0.8 : 0.8);
-      t.ar = Math.round(ar * 1000) / 1000;
-      t.basis = Math.round(ar * alvo);
-      if (u && !this._ar[u] && !this._med[u]) {
-        this._med[u] = 1;
-        const im = new Image();
-        im.onload = () => {
-          if (im.naturalWidth && im.naturalHeight) this._ar[u] = im.naturalWidth / im.naturalHeight;
-          clearTimeout(this._tm);
-          this._tm = setTimeout(() => this.setState({ _m: Date.now() }), 120);
-        };
-        im.src = u;
-      }
-    });
     const hasMore = st.filter === 'todos' && visiveis.length > inicial;
     const atual = st.vid >= 0 ? lista[st.vid] : null;
     const sv = ['Ensaio fotográfico','Evento','Vídeo / gravação','Comercial'];
