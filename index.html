@@ -49,8 +49,10 @@ body{overflow-x:hidden}
 .flt button{padding:10px 14px !important;font-size:11px !important;letter-spacing:.14em !important}
 .mas{gap:10px !important}
 .mas .row{gap:10px !important}
-.cap-t{font-size:13px !important;letter-spacing:.04em !important}
-.cap{left:12px !important;right:12px !important;bottom:12px !important}
+.cap-t{font-size:12px !important;letter-spacing:.03em !important;line-height:1.25 !important}
+.cap .et{font-size:9px !important;letter-spacing:.16em !important}
+.cap{left:9px !important;right:9px !important;bottom:9px !important}
+.mas button[aria-label] span{top:8px !important;right:8px !important;width:32px !important;height:32px !important}
 .foot{padding:24px 20px !important;justify-content:center !important;text-align:center}
 }
 .mas{display:flex;flex-direction:column;gap:16px}
@@ -107,10 +109,10 @@ input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
       <div class="row">
         <sc-for list="{{ r.items }}" as="t" hint-placeholder-count="3">
       <div style="flex:{{ t.ar }} 1 0px;max-width:{{ t.maxw }}px;aspect-ratio:{{ t.ar }};min-width:0;position:relative;overflow:hidden;background:#14090a">
-        <sc-if value="{{ t.isFoto }}" hint-placeholder-val="{{ true }}"><img src="{{ t.src }}" alt="{{ t.titulo }}" loading="lazy" style="display:block;width:100%;height:100%;object-fit:cover"></sc-if>
-        <sc-if value="{{ t.isVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.src }}" poster="{{ t.capa }}" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:100%;object-fit:cover"></video><button onClick="{{ t.abrir }}" aria-label="Abrir vídeo em tela maior" style="position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer"><span style="position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(10,7,7,.55);border:1px solid rgba(242,237,230,.6);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5"></path></svg></span></button></sc-if>
+        <sc-if value="{{ t.isFoto }}" hint-placeholder-val="{{ true }}"><img src="{{ t.src }}" alt="{{ t.titulo }}" loading="lazy" style="display:block;width:100%;height:100%;object-fit:{{ t.fit }}"></sc-if>
+        <sc-if value="{{ t.isVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.src }}" poster="{{ t.capa }}" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:100%;object-fit:{{ t.fit }}"></video><button onClick="{{ t.abrir }}" aria-label="Abrir vídeo em tela maior" style="position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer"><span style="position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(10,7,7,.55);border:1px solid rgba(242,237,230,.6);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5"></path></svg></span></button></sc-if>
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,7,7,.88));pointer-events:none"></div>
-        <div class="cap" style="position:absolute;left:18px;bottom:16px;right:18px;pointer-events:none"><div style="font-size:10px;letter-spacing:.3em;color:#ff8080">{{ t.etiqueta }}</div><div class="cap-t" style="font-size:16px;letter-spacing:.08em;margin-top:4px">{{ t.titulo }}</div></div>
+        <div class="cap" style="position:absolute;left:18px;bottom:16px;right:18px;pointer-events:none"><div class="et" style="font-size:10px;letter-spacing:.3em;color:#ff8080">{{ t.etiqueta }}</div><div class="cap-t" style="font-size:16px;letter-spacing:.08em;margin-top:4px">{{ t.titulo }}</div></div>
       </div>
         </sc-for>
       </div>
@@ -235,9 +237,12 @@ class Component extends DCLogic {
       const u = t.isVideo ? t.capa : t.src;
       const known = u && this._ar[u];
       if (u && !known) pend++;
-      const ar = Math.max(0.4, Math.min(2.2, known || 0.8));
+      const real = Math.max(0.4, Math.min(2.2, known || 0.8));
+      // no celular limita o formato usado no layout para nenhuma peça ficar fina demais; se for diferente, mostra inteira (sem cortar)
+      const ar = mobile ? Math.max(0.66, Math.min(1.5, real)) : real;
       t.ar = Math.round(ar * 1000) / 1000;
       t.maxw = Math.round(ar * hmax);
+      t.fit = Math.abs(real / ar - 1) > 0.05 ? 'contain' : 'cover';
       if (u && !known && !this._med[u]) {
         this._med[u] = 1;
         const im = new Image();
