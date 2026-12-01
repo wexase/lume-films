@@ -47,13 +47,14 @@ body{overflow-x:hidden}
 .two>div:empty{display:none !important}
 .flt{gap:8px !important;margin-bottom:24px !important}
 .flt button{padding:10px 14px !important;font-size:11px !important;letter-spacing:.14em !important}
-.mas{columns:2 !important;column-gap:10px !important}
-.mas>*{margin-bottom:10px !important}
+.mas{gap:10px !important}
+.col{gap:10px !important}
 .cap-t{font-size:13px !important;letter-spacing:.04em !important}
 .cap{left:12px !important;right:12px !important;bottom:12px !important}
 .foot{padding:24px 20px !important;justify-content:center !important;text-align:center}
 }
-.mas{columns:3 300px;column-gap:16px}
+.mas{display:flex;gap:16px;align-items:flex-start}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
 a:hover .cta,.cta:hover{background:#f2ede6;color:#0a0908}
 input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
 </style>
@@ -102,14 +103,36 @@ input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
     </sc-for>
   </div>
   <div class="mas">
-    <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
-      <div style="break-inside:avoid;margin-bottom:16px;position:relative;overflow:hidden;background:#14090a">
+    <div class="col">
+    <sc-for list="{{colA}}" as="t" hint-placeholder-count="6">
+      <div style="break-inside:avoid;margin:0;position:relative;overflow:hidden;background:#14090a">
         <sc-if value="{{ t.isFoto }}" hint-placeholder-val="{{ true }}"><img src="{{ t.src }}" alt="{{ t.titulo }}" loading="lazy" style="display:block;width:100%;height:auto"></sc-if>
         <sc-if value="{{ t.isVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.src }}" poster="{{ t.capa }}" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:auto"></video><button onClick="{{ t.abrir }}" aria-label="Abrir vídeo em tela maior" style="position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer"><span style="position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(10,7,7,.55);border:1px solid rgba(242,237,230,.6);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5"></path></svg></span></button></sc-if>
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,7,7,.88));pointer-events:none"></div>
         <div class="cap" style="position:absolute;left:18px;bottom:16px;right:18px;pointer-events:none"><div style="font-size:10px;letter-spacing:.3em;color:#ff8080">{{ t.etiqueta }}</div><div class="cap-t" style="font-size:16px;letter-spacing:.08em;margin-top:4px">{{ t.titulo }}</div></div>
       </div>
     </sc-for>
+    </div>
+    <div class="col">
+    <sc-for list="{{colB}}" as="t" hint-placeholder-count="6">
+      <div style="break-inside:avoid;margin:0;position:relative;overflow:hidden;background:#14090a">
+        <sc-if value="{{ t.isFoto }}" hint-placeholder-val="{{ true }}"><img src="{{ t.src }}" alt="{{ t.titulo }}" loading="lazy" style="display:block;width:100%;height:auto"></sc-if>
+        <sc-if value="{{ t.isVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.src }}" poster="{{ t.capa }}" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:auto"></video><button onClick="{{ t.abrir }}" aria-label="Abrir vídeo em tela maior" style="position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer"><span style="position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(10,7,7,.55);border:1px solid rgba(242,237,230,.6);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5"></path></svg></span></button></sc-if>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,7,7,.88));pointer-events:none"></div>
+        <div class="cap" style="position:absolute;left:18px;bottom:16px;right:18px;pointer-events:none"><div style="font-size:10px;letter-spacing:.3em;color:#ff8080">{{ t.etiqueta }}</div><div class="cap-t" style="font-size:16px;letter-spacing:.08em;margin-top:4px">{{ t.titulo }}</div></div>
+      </div>
+    </sc-for>
+    </div>
+    <div class="col">
+    <sc-for list="{{colC}}" as="t" hint-placeholder-count="6">
+      <div style="break-inside:avoid;margin:0;position:relative;overflow:hidden;background:#14090a">
+        <sc-if value="{{ t.isFoto }}" hint-placeholder-val="{{ true }}"><img src="{{ t.src }}" alt="{{ t.titulo }}" loading="lazy" style="display:block;width:100%;height:auto"></sc-if>
+        <sc-if value="{{ t.isVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.src }}" poster="{{ t.capa }}" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:auto"></video><button onClick="{{ t.abrir }}" aria-label="Abrir vídeo em tela maior" style="position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer"><span style="position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(10,7,7,.55);border:1px solid rgba(242,237,230,.6);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5"></path></svg></span></button></sc-if>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,7,7,.88));pointer-events:none"></div>
+        <div class="cap" style="position:absolute;left:18px;bottom:16px;right:18px;pointer-events:none"><div style="font-size:10px;letter-spacing:.3em;color:#ff8080">{{ t.etiqueta }}</div><div class="cap-t" style="font-size:16px;letter-spacing:.08em;margin-top:4px">{{ t.titulo }}</div></div>
+      </div>
+    </sc-for>
+    </div>
   </div>
   <sc-if value="{{ hasMore }}" hint-placeholder-val="{{ true }}">
     <div style="text-align:center;margin-top:28px"><button onClick="{{ toggleMore }}" style="cursor:pointer;font-family:inherit;font-size:12px;letter-spacing:.24em;padding:15px 34px;min-height:48px;background:transparent;color:#f2ede6;border:1px solid rgba(242,237,230,.5)">{{ moreLabel }}</button></div>
@@ -182,6 +205,13 @@ class Component extends DCLogic {
   constructor(p) {
     super(p);
     this.state = { filter: 'todos', more: false, vid: -1, service: 'Ensaio fotográfico', nome: '', data: '', msg: '' };
+    try {
+      this._n = window.innerWidth <= 820 ? 2 : 3;
+      window.addEventListener('resize', () => {
+        const n = window.innerWidth <= 820 ? 2 : 3;
+        if (n !== this._n) { this._n = n; this.setState({ _w: n }); }
+      });
+    } catch (e) {}
     // Se o portfólio foi editado pelo painel (/admin), usa a lista de lá; senão continua com o portfolio.js
     try {
       fetch('/api/portfolio').then(r => r.json()).then(d => {
@@ -212,13 +242,17 @@ class Component extends DCLogic {
       etiqueta: p.etiqueta || '', titulo: p.titulo || '',
       abrir: () => this.setState({ vid: i })
     }));
+    // Ordem de leitura da esquerda para a direita (1 2 3 na primeira linha), mantendo o estilo em colunas
+    const nCol = (typeof window !== 'undefined' && window.innerWidth <= 820) ? 2 : 3;
+    const cols = [[], [], []];
+    tiles.forEach((t, k) => cols[k % nCol].push(t));
     const hasMore = st.filter === 'todos' && visiveis.length > inicial;
     const atual = st.vid >= 0 ? lista[st.vid] : null;
     const sv = ['Ensaio fotográfico','Evento','Vídeo / gravação','Comercial'];
     const services = sv.map(label => ({ label, css: st.service === label ? 'background:#e0202f;color:#fff;border:1px solid #ff4d4d;' : off, pick: () => this.setState({ service: label }) }));
     const text = `Olá, Lume Films! Meu nome é ${st.nome || '(nome)'}. Quero fechar: ${st.service}. Data/período: ${st.data || 'a definir'}. ${st.msg}`;
     return {
-      filters, tiles, services, hasMore,
+      filters, tiles, colA: cols[0], colB: cols[1], colC: cols[2], services, hasMore,
       moreLabel: st.more ? 'VER MENOS' : 'VER MAIS TRABALHOS',
       toggleMore: () => this.setState({ more: !st.more }),
       modalOn: !!atual, modalSrc: atual ? (atual.src || './' + atual.arquivo) : '', modalCapa: atual ? (atual.capaUrl || (atual.capa ? './' + atual.capa : '')) : '',
