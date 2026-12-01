@@ -47,12 +47,14 @@ body{overflow-x:hidden}
 .two>div:empty{display:none !important}
 .flt{gap:8px !important;margin-bottom:24px !important}
 .flt button{padding:10px 14px !important;font-size:11px !important;letter-spacing:.14em !important}
-.mas{grid-template-columns:repeat(2,1fr) !important;gap:10px !important}
+.mas{gap:10px !important}
+.mas .row{gap:10px !important}
 .cap-t{font-size:13px !important;letter-spacing:.04em !important}
 .cap{left:12px !important;right:12px !important;bottom:12px !important}
 .foot{padding:24px 20px !important;justify-content:center !important;text-align:center}
 }
-.mas{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mas{display:flex;flex-direction:column;gap:16px}
+.mas .row{display:flex;gap:16px;justify-content:center;align-items:flex-start}
 a:hover .cta,.cta:hover{background:#f2ede6;color:#0a0908}
 input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
 </style>
@@ -100,13 +102,17 @@ input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
       <button onClick="{{ f.pick }}" style="cursor:pointer;font-family:inherit;font-size:12px;letter-spacing:.22em;padding:13px 22px;min-height:44px;{{ f.css }}">{{ f.label }}</button>
     </sc-for>
   </div>
-  <div class="mas">
-    <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
-      <div style="aspect-ratio:4/5;min-width:0;position:relative;overflow:hidden;background:#14090a">
+  <div class="mas" style="opacity:{{ galOp }};transition:opacity .35s">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+      <div class="row">
+        <sc-for list="{{ r.items }}" as="t" hint-placeholder-count="3">
+      <div style="flex:{{ t.ar }} 1 0px;max-width:{{ t.maxw }}px;aspect-ratio:{{ t.ar }};min-width:0;position:relative;overflow:hidden;background:#14090a">
         <sc-if value="{{ t.isFoto }}" hint-placeholder-val="{{ true }}"><img src="{{ t.src }}" alt="{{ t.titulo }}" loading="lazy" style="display:block;width:100%;height:100%;object-fit:cover"></sc-if>
         <sc-if value="{{ t.isVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.src }}" poster="{{ t.capa }}" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:100%;object-fit:cover"></video><button onClick="{{ t.abrir }}" aria-label="Abrir vídeo em tela maior" style="position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer"><span style="position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(10,7,7,.55);border:1px solid rgba(242,237,230,.6);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f2ede6" stroke-width="1.8" aria-hidden="true"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5"></path></svg></span></button></sc-if>
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,7,7,.88));pointer-events:none"></div>
         <div class="cap" style="position:absolute;left:18px;bottom:16px;right:18px;pointer-events:none"><div style="font-size:10px;letter-spacing:.3em;color:#ff8080">{{ t.etiqueta }}</div><div class="cap-t" style="font-size:16px;letter-spacing:.08em;margin-top:4px">{{ t.titulo }}</div></div>
+      </div>
+        </sc-for>
       </div>
     </sc-for>
   </div>
@@ -180,6 +186,7 @@ input:focus,textarea:focus{outline:2px solid #ff4d4d;outline-offset:2px}
 class Component extends DCLogic {
   constructor(p) {
     super(p);
+    this._ar = {}; this._med = {};
     this.state = { filter: 'todos', more: false, vid: -1, service: 'Ensaio fotográfico', nome: '', data: '', msg: '' };
     try {
       this._n = window.innerWidth <= 820 ? 2 : 3;
@@ -218,13 +225,39 @@ class Component extends DCLogic {
       etiqueta: p.etiqueta || '', titulo: p.titulo || '',
       abrir: () => this.setState({ vid: i })
     }));
+    // 3 por linha (2 no celular), ordem da esquerda para a direita; cada linha tem altura única e nada é cortado
+    const mobile = typeof window !== 'undefined' && window.innerWidth <= 820;
+    const porLinha = mobile ? 2 : 3;
+    const hmax = mobile ? 300 : 520;
+    this._ar = this._ar || {}; this._med = this._med || {};
+    let pend = 0;
+    tiles.forEach((t) => {
+      const u = t.isVideo ? t.capa : t.src;
+      const known = u && this._ar[u];
+      if (u && !known) pend++;
+      const ar = Math.max(0.4, Math.min(2.2, known || 0.8));
+      t.ar = Math.round(ar * 1000) / 1000;
+      t.maxw = Math.round(ar * hmax);
+      if (u && !known && !this._med[u]) {
+        this._med[u] = 1;
+        const im = new Image();
+        const fim = () => { clearTimeout(this._tm); this._tm = setTimeout(() => this.setState({ _m: Date.now() }), 80); };
+        im.onload = () => { if (im.naturalWidth && im.naturalHeight) this._ar[u] = im.naturalWidth / im.naturalHeight; fim(); };
+        im.onerror = () => { this._ar[u] = 0.8; fim(); };
+        im.src = u;
+      }
+    });
+    if (pend && !this._tf) { this._tf = setTimeout(() => { this._force = true; this.setState({ _f: 1 }); }, 2500); }
+    const galOp = (pend === 0 || this._force) ? 1 : 0;
+    const rows = [];
+    for (let k = 0; k < tiles.length; k += porLinha) rows.push({ items: tiles.slice(k, k + porLinha) });
     const hasMore = st.filter === 'todos' && visiveis.length > inicial;
     const atual = st.vid >= 0 ? lista[st.vid] : null;
     const sv = ['Ensaio fotográfico','Evento','Vídeo / gravação','Comercial'];
     const services = sv.map(label => ({ label, css: st.service === label ? 'background:#e0202f;color:#fff;border:1px solid #ff4d4d;' : off, pick: () => this.setState({ service: label }) }));
     const text = `Olá, Lume Films! Meu nome é ${st.nome || '(nome)'}. Quero fechar: ${st.service}. Data/período: ${st.data || 'a definir'}. ${st.msg}`;
     return {
-      filters, tiles, services, hasMore,
+      filters, tiles, rows, galOp, services, hasMore,
       moreLabel: st.more ? 'VER MENOS' : 'VER MAIS TRABALHOS',
       toggleMore: () => this.setState({ more: !st.more }),
       modalOn: !!atual, modalSrc: atual ? (atual.src || './' + atual.arquivo) : '', modalCapa: atual ? (atual.capaUrl || (atual.capa ? './' + atual.capa : '')) : '',

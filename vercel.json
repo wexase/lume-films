@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/admin(.*)",
+      "source": "/gestao-6824b8e0c0(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
