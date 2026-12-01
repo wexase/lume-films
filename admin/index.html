@@ -289,8 +289,8 @@ function pfDesenhar(){
   </div>`).join(''):'<p style="opacity:.7">Nenhum item. Adicione fotos ou vídeos acima.</p>');
 }
 $('pfLista').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const i=+e.target.closest('.pi').dataset.i;pf[i][f]=e.target.value;marcar(true);});
+$('pfAviso').addEventListener('click',e=>{if(e.target.id==='pfImportar')pfImportar();});
 $('pfLista').addEventListener('click',e=>{
-  if(e.target.id==='pfImportar'){return pfImportar();}
   const b=e.target.closest('[data-a]');if(!b)return;const i=+b.closest('.pi').dataset.i;
   if(b.dataset.a==='sobe'&&i>0){[pf[i-1],pf[i]]=[pf[i],pf[i-1]];}
   else if(b.dataset.a==='desce'&&i<pf.length-1){[pf[i+1],pf[i]]=[pf[i],pf[i+1]];}
